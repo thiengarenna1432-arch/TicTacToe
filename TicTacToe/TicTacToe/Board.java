@@ -3,7 +3,7 @@ package TicTacToe;
 import java.util.HashSet;
 
 /**
- * Represents the Tic Tac Toe board.
+ * Đại diện cho bàn cờ Tic Tac Toe.
  */
 public class Board {
 
@@ -19,7 +19,7 @@ public class Board {
     private boolean gameOver;
 
     /**
-     * Construct the Tic Tac Toe board.
+     * Khởi tạo bàn cờ Tic Tac Toe.
      */
     Board() {
         board = new State[BOARD_WIDTH][BOARD_WIDTH];
@@ -28,8 +28,8 @@ public class Board {
     }
 
     /**
-     * Set the cells to be blank and load the available moves (all the moves are
-     * available at the start of the game).
+     * Đặt tất cả các ô về trạng thái trống và nạp danh sách nước đi còn hợp lệ
+     * (ở đầu ván chơi, tất cả các nước đi đều hợp lệ).
      */
     private void initialize () {
         for (int row = 0; row < BOARD_WIDTH; row++) {
@@ -46,7 +46,7 @@ public class Board {
     }
 
     /**
-     * Restart the game with a new blank board.
+     * Khởi động lại trò chơi với một bàn cờ trống mới.
      */
     void reset () {
         moveCount = 0;
@@ -57,19 +57,19 @@ public class Board {
     }
 
     /**
-     * Places an X or an O on the specified index depending on whose turn it is.
-     * @param index     the position on the board (example: index 4 is location (0, 1))
-     * @return          true if the move has not already been played
+     * Đặt X hoặc O vào ô có chỉ số được chỉ định, tùy theo lượt của người chơi.
+     * @param index     vị trí trên bàn cờ (ví dụ: chỉ số 4 tương ứng vị trí (0, 1)).
+     * @return          true nếu ô đó chưa được đánh trước đó.
      */
     public boolean move (int index) {
         return move(index% BOARD_WIDTH, index/ BOARD_WIDTH);
     }
 
     /**
-     * Places an X or an O on the specified location depending on who turn it is.
-     * @param x         the x coordinate of the location
-     * @param y         the y coordinate of the location
-     * @return          true if the move has not already been played
+     * Đặt X hoặc O tại tọa độ được chỉ định, tùy theo lượt của người chơi.
+     * @param x         tọa độ x của vị trí.
+     * @param y         tọa độ y của vị trí.
+     * @return          true nếu ô đó chưa được đánh trước đó.
      */
     private boolean move (int x, int y) {
 
@@ -86,13 +86,13 @@ public class Board {
         moveCount++;
         movesAvailable.remove(y * BOARD_WIDTH + x);
 
-        // The game is a draw.
+        // Ván chơi kết thúc với kết quả hòa.
         if (moveCount == BOARD_WIDTH * BOARD_WIDTH) {
             winner = State.Blank;
             gameOver = true;
         }
 
-        // Check for a winner.
+        // Kiểm tra người chiến thắng.
         checkRow(y);
         checkColumn(x);
         checkDiagonalFromTopLeft(x, y);
@@ -103,32 +103,32 @@ public class Board {
     }
 
     /**
-     * Check to see if the game is over (if there is a winner or a draw).
-     * @return          true if the game is over
+     * Kiểm tra trò chơi đã kết thúc hay chưa (đã có người thắng hoặc ván đấu hòa).
+     * @return          true nếu trò chơi đã kết thúc.
      */
     public boolean isGameOver () {
         return gameOver;
     }
 
     /**
-     * Get a copy of the array that represents the board.
-     * @return          the board array
+     * Lấy bản sao của mảng biểu diễn bàn cờ.
+     * @return          mảng biểu diễn bàn cờ.
      */
     State[][] toArray () {
         return board.clone();
     }
 
     /**
-     * Check to see who's turn it is.
-     * @return          the player who's turn it is
+     * Kiểm tra xem hiện tại đến lượt người chơi nào.
+     * @return          người chơi đang có lượt.
      */
     public State getTurn () {
         return playersTurn;
     }
 
     /**
-     * Check to see who won.
-     * @return          the player who won (or Blank if the game is a draw)
+     * Kiểm tra người chơi nào đã chiến thắng.
+     * @return          người chiến thắng (hoặc Blank nếu ván đấu hòa).
      */
     public State getWinner () {
         if (!gameOver) {
@@ -138,16 +138,16 @@ public class Board {
     }
 
     /**
-     * Get the indexes of all the positions on the board that are empty.
-     * @return          the empty cells
+     * Lấy chỉ số của tất cả các ô còn trống trên bàn cờ.
+     * @return          tập hợp các ô còn trống.
      */
     public HashSet<Integer> getAvailableMoves () {
         return movesAvailable;
     }
 
     /**
-     * Checks the specified row to see if there is a winner.
-     * @param row       the row to check
+     * Kiểm tra hàng được chỉ định xem có người chiến thắng hay không.
+     * @param row       hàng cần kiểm tra.
      */
     private void checkRow (int row) {
         for (int i = 1; i < BOARD_WIDTH; i++) {
@@ -162,8 +162,8 @@ public class Board {
     }
 
     /**
-     * Checks the specified column to see if there is a winner.
-     * @param column    the column to check
+     * Kiểm tra cột được chỉ định xem có người chiến thắng hay không.
+     * @param column    cột cần kiểm tra.
      */
     private void checkColumn (int column) {
         for (int i = 1; i < BOARD_WIDTH; i++) {
@@ -178,9 +178,9 @@ public class Board {
     }
 
     /**
-     * Check the left diagonal to see if there is a winner.
-     * @param x         the x coordinate of the most recently played move
-     * @param y         the y coordinate of the most recently played move
+     * Kiểm tra đường chéo từ góc trên bên trái xem có người chiến thắng hay không.
+     * @param x         tọa độ x của nước đi vừa được thực hiện.
+     * @param y         tọa độ y của nước đi vừa được thực hiện.
      */
     private void checkDiagonalFromTopLeft (int x, int y) {
         if (x == y) {
@@ -197,9 +197,9 @@ public class Board {
     }
 
     /**
-     * Check the right diagonal to see if there is a winner.
-     * @param x     the x coordinate of the most recently played move
-     * @param y     the y coordinate of the most recently played move
+     * Kiểm tra đường chéo từ góc trên bên phải xem có người chiến thắng hay không.
+     * @param x     tọa độ x của nước đi vừa được thực hiện.
+     * @param y     tọa độ y của nước đi vừa được thực hiện.
      */
     private void checkDiagonalFromTopRight (int x, int y) {
         if (BOARD_WIDTH -1-x == y) {
@@ -216,8 +216,8 @@ public class Board {
     }
 
     /**
-     * Get a deep copy of the Tic Tac Toe board.
-     * @return      an identical copy of the board
+     * Tạo một bản sao sâu của bàn cờ Tic Tac Toe.
+     * @return      bản sao có dữ liệu độc lập nhưng giống hệt bàn cờ hiện tại.
      */
     public Board getDeepCopy () {
         Board board             = new Board();

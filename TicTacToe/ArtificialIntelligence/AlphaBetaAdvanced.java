@@ -3,32 +3,32 @@ package ArtificialIntelligence;
 import TicTacToe.Board;
 
 /**
- * Uses the Alpha-Beta Pruning algorithm to play a move in a game of Tic Tac Toe
- * but includes depth in the evaluation function.
+ * Sử dụng thuật toán cắt tỉa Alpha-Beta để chọn nước đi trong trò chơi Tic Tac Toe,
+ * đồng thời tính đến độ sâu trong hàm đánh giá.
  *
- * The vanilla MiniMax algorithm plays perfectly but it may occasionally
- * decide to make a move that will results in a slower victory or a faster loss.
- * For example, playing the move 0, 1, and then 7 gives the AI the opportunity
- * to play a move at index 6. This would result in a victory on the diagonal.
- * But the AI does not choose this move, instead it chooses another one. It
- * still wins inevitably, but it chooses a longer route. By adding the depth
- * into the evaluation function, it allows the AI to pick the move that would
- * make it win as soon as possible.
+ * Thuật toán MiniMax cơ bản có thể chơi tối ưu, nhưng đôi khi vẫn
+ * chọn nước đi khiến chiến thắng đến chậm hơn hoặc thất bại đến nhanh hơn.
+ * Ví dụ, sau khi thực hiện các nước đi tại vị trí 0, 1 rồi 7, AI có cơ hội
+ * đánh tại vị trí 6 để giành chiến thắng theo đường chéo.
+ * Tuy nhiên, AI có thể không chọn nước đi này mà chọn một nước khác. Dù
+ * vẫn chắc chắn thắng, nó lại chọn cách thắng lâu hơn. Khi đưa độ sâu
+ * vào hàm đánh giá, AI có thể chọn nước đi giúp nó
+ * giành chiến thắng trong thời gian ngắn nhất.
  */
 class AlphaBetaAdvanced {
 
     private static double maxPly;
 
     /**
-     * AlphaBetaAdvanced cannot be instantiated.
+     * Không thể tạo đối tượng trực tiếp từ lớp AlphaBetaAdvanced.
      */
     private AlphaBetaAdvanced() {}
 
     /**
-     * Execute the algorithm.
-     * @param player        the player that the AI will identify as
-     * @param board         the Tic Tac Toe board to play on
-     * @param maxPly        the maximum depth
+     * Thực thi thuật toán.
+     * @param player        ký hiệu người chơi mà AI sẽ đại diện.
+     * @param board         bàn cờ Tic Tac Toe cần thực hiện nước đi.
+     * @param maxPly        độ sâu tìm kiếm tối đa.
      */
     static void run (Board.State player, Board board, double maxPly) {
 
@@ -41,13 +41,13 @@ class AlphaBetaAdvanced {
     }
 
     /**
-     * The meat of the algorithm.
-     * @param player        the player that the AI will identify as
-     * @param board         the Tic Tac Toe board to play on
-     * @param alpha         the alpha value
-     * @param beta          the beta value
-     * @param currentPly    the current depth
-     * @return              the score of the board
+     * Phần xử lý cốt lõi của thuật toán.
+     * @param player        ký hiệu người chơi mà AI sẽ đại diện.
+     * @param board         bàn cờ Tic Tac Toe cần thực hiện nước đi.
+     * @param alpha         giá trị alpha, dùng để lưu cận dưới tốt nhất hiện tại.
+     * @param beta          giá trị beta, dùng để lưu cận trên tốt nhất hiện tại.
+     * @param currentPly    độ sâu tìm kiếm hiện tại.
+     * @return              điểm đánh giá của trạng thái bàn cờ.
      */
     private static int alphaBetaPruning (Board.State player, Board board, double alpha, double beta, int currentPly) {
         if (currentPly++ == maxPly || board.isGameOver()) {
@@ -62,13 +62,13 @@ class AlphaBetaAdvanced {
     }
 
     /**
-     * Play the move with the highest score.
-     * @param player        the player that the AI will identify as
-     * @param board         the Tic Tac Toe board to play on
-     * @param alpha         the alpha value
-     * @param beta          the beta value
-     * @param currentPly    the current depth
-     * @return              the score of the board
+     * Thực hiện nước đi có điểm đánh giá cao nhất.
+     * @param player        ký hiệu người chơi mà AI sẽ đại diện.
+     * @param board         bàn cờ Tic Tac Toe cần thực hiện nước đi.
+     * @param alpha         giá trị alpha, dùng để lưu cận dưới tốt nhất hiện tại.
+     * @param beta          giá trị beta, dùng để lưu cận trên tốt nhất hiện tại.
+     * @param currentPly    độ sâu tìm kiếm hiện tại.
+     * @return              điểm đánh giá của trạng thái bàn cờ.
      */
     private static int getMax (Board.State player, Board board, double alpha, double beta, int currentPly) {
         int indexOfBestMove = -1;
@@ -96,13 +96,13 @@ class AlphaBetaAdvanced {
     }
 
     /**
-     * Play the move with the lowest score.
-     * @param player        the player that the AI will identify as
-     * @param board         the Tic Tac Toe board to play on
-     * @param alpha         the alpha value
-     * @param beta          the beta value
-     * @param currentPly    the current depth
-     * @return              the score of the board
+     * Thực hiện nước đi có điểm đánh giá thấp nhất.
+     * @param player        ký hiệu người chơi mà AI sẽ đại diện.
+     * @param board         bàn cờ Tic Tac Toe cần thực hiện nước đi.
+     * @param alpha         giá trị alpha, dùng để lưu cận dưới tốt nhất hiện tại.
+     * @param beta          giá trị beta, dùng để lưu cận trên tốt nhất hiện tại.
+     * @param currentPly    độ sâu tìm kiếm hiện tại.
+     * @return              điểm đánh giá của trạng thái bàn cờ.
      */
     private static int getMin (Board.State player, Board board, double alpha, double beta, int currentPly) {
         int indexOfBestMove = -1;
@@ -131,11 +131,11 @@ class AlphaBetaAdvanced {
     }
 
     /**
-     * Get the score of the board. Takes depth into account.
-     * @param player        the play that the AI will identify as
-     * @param board         the Tic Tac Toe board to play on
-     * @param currentPly    the current depth
-     * @return              the score of the board
+     * Tính điểm đánh giá bàn cờ, có xét đến độ sâu tìm kiếm.
+     * @param player        ký hiệu người chơi mà AI đại diện.
+     * @param board         bàn cờ Tic Tac Toe cần thực hiện nước đi.
+     * @param currentPly    độ sâu tìm kiếm hiện tại.
+     * @return              điểm đánh giá của trạng thái bàn cờ.
      */
     private static int score (Board.State player, Board board, int currentPly) {
 

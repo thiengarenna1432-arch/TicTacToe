@@ -5,7 +5,7 @@ import ArtificialIntelligence.Algorithms;
 import java.util.Scanner;
 
 /**
- * For playing Tic Tac Toe in the console.
+ * Dùng để chơi Tic Tac Toe trong cửa sổ dòng lệnh (console).
  */
 public class Console {
 
@@ -13,14 +13,14 @@ public class Console {
     private Scanner sc = new Scanner(System.in);
 
     /**
-     * Construct Console.
+     * Khởi tạo đối tượng Console.
      */
     private Console() {
         board = new Board();
     }
 
     /**
-     * Begin the game.
+     * Bắt đầu trò chơi.
      */
     private void play () {
 
@@ -41,7 +41,7 @@ public class Console {
     }
 
     /**
-     * Handle the move to be played, either by the player or the AI.
+     * Xử lý nước đi tiếp theo, do người chơi hoặc trí tuệ nhân tạo (AI) thực hiện.
      */
     private void playMove () {
         if (board.getTurn() == Board.State.X) {
@@ -52,7 +52,7 @@ public class Console {
     }
 
     /**
-     * Print out the board and the player who's turn it is.
+     * In bàn cờ và thông tin người đang đến lượt.
      */
     private void printGameStatus () {
         System.out.println("\n" + board + "\n");
@@ -60,7 +60,7 @@ public class Console {
     }
 
     /**
-     * For reading in and interpreting the move that the user types into the console.
+     * Đọc và xử lý nước đi do người dùng nhập trong cửa sổ console.
      */
     private void getPlayerMove () {
         System.out.print("Index of move: ");
@@ -78,7 +78,7 @@ public class Console {
     }
 
     /**
-     * Print out the winner of the game.
+     * In thông tin người chiến thắng.
      */
     private void printWinner () {
         Board.State winner = board.getWinner();
@@ -93,8 +93,8 @@ public class Console {
     }
 
     /**
-     * Reset the game if the player wants to play again.
-     * @return      true if the player wants to play again
+     * Đặt lại trò chơi nếu người chơi muốn chơi ván mới.
+     * @return      true nếu người chơi muốn tiếp tục chơi.
      */
     private boolean tryAgain () {
         if (promptTryAgain()) {
@@ -108,8 +108,8 @@ public class Console {
     }
 
     /**
-     * Ask the player if they want to play again.
-     * @return      true if the player wants to play again
+     * Hỏi người chơi có muốn chơi lại hay không.
+     * @return      true nếu người chơi muốn tiếp tục chơi.
      */
     private boolean promptTryAgain () {
         while (true) {

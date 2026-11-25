@@ -3,22 +3,22 @@ package ArtificialIntelligence;
 import TicTacToe.Board;
 
 /**
- * Uses the MiniMax algorithm to play a move in a game of Tic Tac Toe.
+ * Sử dụng thuật toán MiniMax để chọn nước đi trong trò chơi Tic Tac Toe.
  */
 class MiniMax {
 
     private static double maxPly;
 
     /**
-     * MiniMax cannot be instantiated.
+     * Không thể tạo đối tượng trực tiếp từ lớp MiniMax.
      */
     private MiniMax() {}
 
     /**
-     * Execute the algorithm.
-     * @param player        the player that the AI will identify as
-     * @param board         the Tic Tac Toe board to play on
-     * @param maxPly        the maximum depth
+     * Thực thi thuật toán.
+     * @param player        ký hiệu người chơi mà AI sẽ đại diện.
+     * @param board         bàn cờ Tic Tac Toe cần thực hiện nước đi.
+     * @param maxPly        độ sâu tìm kiếm tối đa.
      */
     static void run (Board.State player, Board board, double maxPly) {
         if (maxPly < 1) {
@@ -30,11 +30,11 @@ class MiniMax {
     }
 
     /**
-     * The meat of the algorithm.
-     * @param player        the player that the AI will identify as
-     * @param board         the Tic Tac Toe board to play on
-     * @param currentPly    the current depth
-     * @return              the score of the board
+     * Phần xử lý cốt lõi của thuật toán.
+     * @param player        ký hiệu người chơi mà AI sẽ đại diện.
+     * @param board         bàn cờ Tic Tac Toe cần thực hiện nước đi.
+     * @param currentPly    độ sâu tìm kiếm hiện tại.
+     * @return              điểm đánh giá của trạng thái bàn cờ.
      */
     private static int miniMax (Board.State player, Board board, int currentPly) {
         if (currentPly++ == maxPly || board.isGameOver()) {
@@ -50,11 +50,11 @@ class MiniMax {
     }
 
     /**
-     * Play the move with the highest score.
-     * @param player        the player that the AI will identify as
-     * @param board         the Tic Tac Toe board to play on
-     * @param currentPly    the current depth
-     * @return              the score of the board
+     * Thực hiện nước đi có điểm đánh giá cao nhất.
+     * @param player        ký hiệu người chơi mà AI sẽ đại diện.
+     * @param board         bàn cờ Tic Tac Toe cần thực hiện nước đi.
+     * @param currentPly    độ sâu tìm kiếm hiện tại.
+     * @return              điểm đánh giá của trạng thái bàn cờ.
      */
     private static int getMax (Board.State player, Board board, int currentPly) {
         double bestScore = Double.NEGATIVE_INFINITY;
@@ -79,11 +79,11 @@ class MiniMax {
     }
 
     /**
-     * Play the move with the lowest score.
-     * @param player        the player that the AI will identify as
-     * @param board         the Tic Tac Toe board to play on
-     * @param currentPly    the current depth
-     * @return              the score of the board
+     * Thực hiện nước đi có điểm đánh giá thấp nhất.
+     * @param player        ký hiệu người chơi mà AI sẽ đại diện.
+     * @param board         bàn cờ Tic Tac Toe cần thực hiện nước đi.
+     * @param currentPly    độ sâu tìm kiếm hiện tại.
+     * @return              điểm đánh giá của trạng thái bàn cờ.
      */
     private static int getMin (Board.State player, Board board, int currentPly) {
         double bestScore = Double.POSITIVE_INFINITY;
@@ -108,10 +108,10 @@ class MiniMax {
     }
 
     /**
-     * Get the score of the board.
-     * @param player        the play that the AI will identify as
-     * @param board         the Tic Tac Toe board to play on
-     * @return              the score of the board
+     * Tính điểm đánh giá của bàn cờ.
+     * @param player        ký hiệu người chơi mà AI đại diện.
+     * @param board         bàn cờ Tic Tac Toe cần thực hiện nước đi.
+     * @return              điểm đánh giá của trạng thái bàn cờ.
      */
     private static int score (Board.State player, Board board) {
         if (player == Board.State.Blank) {

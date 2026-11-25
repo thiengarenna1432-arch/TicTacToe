@@ -3,18 +3,18 @@ package ArtificialIntelligence;
 import TicTacToe.Board;
 
 /**
- * Plays a random move in Tic Tac Toe.
+ * Chọn một nước đi ngẫu nhiên trong trò chơi Tic Tac Toe.
  */
 class Random {
 
     /**
-     * Random cannot be instantiated.
+     * Không thể tạo đối tượng trực tiếp từ lớp Random.
      */
     private Random () {}
 
     /**
-     * Execute the algorithm.
-     * @param board     the Tic Tac Toe board to play on
+     * Thực thi thuật toán.
+     * @param board     bàn cờ Tic Tac Toe cần thực hiện nước đi.
      */
     static void run (Board board) {
         int[] moves = new int[board.getAvailableMoves().size()];

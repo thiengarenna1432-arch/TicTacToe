@@ -6,7 +6,6 @@ import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
-import java.io.File;
 import java.io.IOException;
 
 import ArtificialIntelligence.*;
@@ -15,6 +14,7 @@ public class Window extends JFrame {
 
     private static final int WIDTH = 600;
     private static final int HEIGHT = 600;
+    private static final int MARK_SIZE = 160;
 
     private Board board;
     private Panel panel;
@@ -24,39 +24,39 @@ public class Window extends JFrame {
     private Mode mode;
 
     /**
-     * The center location of each of the cells is stored here.
-     * Used for identifying which cell the player has clicked on.
+     * Lưu tọa độ tâm của từng ô tại đây.
+     * Dùng để xác định người chơi đã nhấp vào ô nào.
      */
     private Point[] cells;
 
     /**
-     * The distance away from the center of a cell that will register
-     * as a click.
+     * Khoảng cách tính từ tâm của một ô để được xem
+     * là một lần nhấp chuột.
      */
     private static final int DISTANCE = 100;
 
     /**
-     * Construct the Window.
+     * Khởi tạo cửa sổ trò chơi.
      */
     private Window () {
         this(Mode.AI);
     }
 
     /**
-     * Construct the Window.
-     * @param mode      the game mode (Player vs. Player or Player vs. AI)
+     * Khởi tạo cửa sổ trò chơi.
+     * @param mode      chế độ chơi (Người chơi với Người chơi hoặc Người chơi với Máy).
      */
     private Window (Mode mode) {
         this.mode = mode;
         board = new Board();
         loadCells();
         panel = createPanel();
-        setWindowProperties();
         loadImages();
+        setWindowProperties();
     }
 
     /**
-     * Load the locations of the center of each of the cells.
+     * Tải tọa độ tâm của từng ô trên bàn cờ.
      */
     private void loadCells () {
         cells = new Point[9];
@@ -73,7 +73,7 @@ public class Window extends JFrame {
     }
 
     /**
-     * Set the size, title, visibility etc...
+     * Thiết lập kích thước, tiêu đề, trạng thái hiển thị và các thuộc tính khác của cửa sổ.
      */
     private void setWindowProperties () {
         setResizable(false);
@@ -84,8 +84,8 @@ public class Window extends JFrame {
     }
 
     /**
-     * Create the panel that will be used for drawing Tic Tac Toe to the screen.
-     * @return      the panel with the specified dimensions and mouse listener
+     * Tạo vùng vẽ (panel) dùng để hiển thị bàn cờ Tic Tac Toe lên màn hình.
+     * @return      panel có kích thước đã chỉ định và bộ lắng nghe sự kiện chuột.
      */
     private Panel createPanel () {
         Panel panel = new Panel();
@@ -97,35 +97,90 @@ public class Window extends JFrame {
     }
 
     /**
-     * Load the image of the background and the images of the X and O
+     * Tải ảnh nền và hai ảnh ký hiệu X, O.
      */
     private void loadImages () {
         imageBackground = getImage("background");
-        imageX = getImage("x");
-        imageO = getImage("o");
+        imageX = removePaperBackground(getImage("x"));
+        imageO = removePaperBackground(getImage("o"));
     }
 
     /**
-     * Helper method for grabbing the images from the disk.
-     * @param path      the name of the image
-     * @return          the image that was grabbed
+     * Phương thức hỗ trợ lấy ảnh từ thư mục Assets.
+     * @param name      tên ảnh, không bao gồm phần mở rộng của tệp.
+     * @return          ảnh đã được tải.
      */
-    private static BufferedImage getImage (String path) {
-
-        BufferedImage image;
+    private static BufferedImage getImage (String name) {
+        String resource = "/Assets/" + name + ".png";
 
         try {
-            path = ".." + File.separator + "Assets" + File.separator + path + ".png";
-            image = ImageIO.read(Window.class.getResource(path));
-        } catch (IOException ex) {
-            throw new RuntimeException("Image could not be loaded.");
-        }
+            java.net.URL imageUrl = Window.class.getResource(resource);
+            if (imageUrl == null) {
+                throw new RuntimeException("Image resource not found: " + resource);
+            }
 
-        return image;
+            BufferedImage image = ImageIO.read(imageUrl);
+            if (image == null) {
+                throw new RuntimeException("Unsupported image format: " + resource);
+            }
+            return image;
+        } catch (IOException ex) {
+            throw new RuntimeException("Image could not be loaded: " + resource, ex);
+        }
     }
 
     /**
-     * Used for drawing Tic Tac Toe to the screen.
+     * Loại bỏ nền giấy gần màu trắng khỏi hai ảnh X và O được vẽ bằng nét cọ.
+     * Các nét cọ có màu sắc rõ rệt, trong khi nền giấy có độ bão hòa màu rất thấp.
+     * @param source    ảnh gốc.
+     * @return          ảnh định dạng ARGB trong đó phần nền giấy đã được làm trong suốt.
+     */
+    private static BufferedImage removePaperBackground (BufferedImage source) {
+        BufferedImage result = new BufferedImage(
+                source.getWidth(), source.getHeight(), BufferedImage.TYPE_INT_ARGB);
+
+        for (int y = 0; y < source.getHeight(); y++) {
+            for (int x = 0; x < source.getWidth(); x++) {
+                int pixel = source.getRGB(x, y);
+                int originalAlpha = (pixel >>> 24) & 0xff;
+                int red = (pixel >>> 16) & 0xff;
+                int green = (pixel >>> 8) & 0xff;
+                int blue = pixel & 0xff;
+
+                int max = Math.max(red, Math.max(green, blue));
+                int min = Math.min(red, Math.min(green, blue));
+                int chroma = max - min;
+
+                // Nền giấy màu trắng hoặc xám trung tính hầu như không có độ chênh lệch giữa các kênh màu.
+                double alpha = Math.max(0.0, Math.min(1.0, (chroma - 5.0) / 53.0));
+                alpha *= originalAlpha / 255.0;
+
+                if (alpha < 0.035) {
+                    result.setRGB(x, y, 0);
+                    continue;
+                }
+
+                // Khử ánh trắng của giấy ở các cạnh nét cọ bán trong suốt.
+                red = unblendPaper(red, alpha);
+                green = unblendPaper(green, alpha);
+                blue = unblendPaper(blue, alpha);
+
+                int a = (int) Math.round(alpha * 255.0);
+                int argb = (a << 24) | (red << 16) | (green << 8) | blue;
+                result.setRGB(x, y, argb);
+            }
+        }
+
+        return result;
+    }
+
+    private static int unblendPaper (int channel, double alpha) {
+        double color = (channel - (1.0 - alpha) * 250.0) / alpha;
+        return (int) Math.max(0, Math.min(255, Math.round(color)));
+    }
+
+    /**
+     * Dùng để vẽ trò chơi Tic Tac Toe lên màn hình.
      */
     private class Panel extends JPanel {
 
@@ -136,8 +191,8 @@ public class Window extends JFrame {
         }
 
         /**
-         * The main painting method that paints everything.
-         * @param g     the Graphics object that will perform the panting
+         * Phương thức vẽ chính, chịu trách nhiệm vẽ toàn bộ giao diện.
+         * @param g     đối tượng Graphics dùng để thực hiện việc vẽ.
          */
         private void paintTicTacToe (Graphics2D g) {
             setProperties(g);
@@ -146,45 +201,47 @@ public class Window extends JFrame {
         }
 
         /**
-         * Set the rendering hints of the Graphics object.
-         * @param g     the Graphics object to set the rendering hints on
+         * Thiết lập các tùy chọn kết xuất hình ảnh cho đối tượng Graphics.
+         * @param g     đối tượng Graphics cần thiết lập các tùy chọn kết xuất.
          */
         private void setProperties (Graphics2D g) {
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                     RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                     RenderingHints.VALUE_ANTIALIAS_ON);
-            g.drawImage(imageBackground, 0, 0, null);
+            g.drawImage(imageBackground, 0, 0, getWidth(), getHeight(), null);
 
-            // The first time a string is drawn it tends to lag.
-            // Drawing something trivial at the beginning loads the font up.
-            // Better to lag at the beginning than during the middle of the game.
+            // Lần đầu tiên vẽ một chuỗi văn bản, chương trình thường bị chậm.
+            // Vẽ một chuỗi đơn giản ngay từ đầu để nạp phông chữ trước.
+            // Chấp nhận chậm lúc khởi động còn hơn bị chậm giữa ván chơi.
             g.drawString("", 0, 0);
         }
 
         /**
-         * Paints the background image and the X's and O's.
-         * @param g     the Graphics object that will perform the panting
+         * Vẽ ảnh nền cùng các ký hiệu X và O lên bàn cờ.
+         * @param g     đối tượng Graphics dùng để thực hiện việc vẽ.
          */
         private void paintBoard (Graphics2D g) {
             Board.State[][] boardArray = board.toArray();
 
-            int offset = 20;
-
             for (int y = 0; y < 3; y++) {
                 for (int x = 0; x < 3; x++) {
+                    int index = y * 3 + x;
+                    int drawX = cells[index].x - MARK_SIZE / 2;
+                    int drawY = cells[index].y - MARK_SIZE / 2;
+
                     if (boardArray[y][x] == Board.State.X) {
-                        g.drawImage(imageX, offset + 190 * x, offset + 190 * y, null);
+                        g.drawImage(imageX, drawX, drawY, MARK_SIZE, MARK_SIZE, null);
                     } else if (boardArray[y][x] == Board.State.O) {
-                        g.drawImage(imageO, offset + 190 * x, offset + 190 * y, null);
+                        g.drawImage(imageO, drawX, drawY, MARK_SIZE, MARK_SIZE, null);
                     }
                 }
             }
         }
 
         /**
-         * Paints who won to the screen.
-         * @param g     the Graphics object that will perform the panting
+         * Hiển thị thông tin người chiến thắng lên màn hình.
+         * @param g     đối tượng Graphics dùng để thực hiện việc vẽ.
          */
         private void paintWinner (Graphics2D g) {
             if (board.isGameOver()) {
@@ -206,7 +263,7 @@ public class Window extends JFrame {
     }
 
     /**
-     * For detecting mouse clicks.
+     * Dùng để phát hiện thao tác nhấp chuột.
      */
     private class MyMouseAdapter extends MouseAdapter {
         @Override
@@ -223,8 +280,8 @@ public class Window extends JFrame {
         }
 
         /**
-         * Plays the move that the user clicks, if the move is valid.
-         * @param e     the MouseEvent that the user performed
+         * Thực hiện nước đi tại vị trí người chơi nhấp chuột, nếu nước đi hợp lệ.
+         * @param e     sự kiện chuột do người dùng thực hiện.
          */
         private void playMove (MouseEvent e) {
             int move = getMove(e.getPoint());
@@ -239,9 +296,9 @@ public class Window extends JFrame {
         }
 
         /**
-         * Translate the mouse click position to an index on the board.
-         * @param point     the location of where the player pressed the mouse
-         * @return          the index on the Tic Tac Toe board (-1 if invalid click)
+         * Chuyển vị trí nhấp chuột thành chỉ số của một ô trên bàn cờ.
+         * @param point     tọa độ vị trí người chơi nhấp chuột.
+         * @return          chỉ số ô trên bàn cờ Tic Tac Toe (trả về -1 nếu vị trí nhấp không hợp lệ).
          */
         private int getMove (Point point) {
             for (int i = 0; i < cells.length; i++) {
@@ -253,11 +310,11 @@ public class Window extends JFrame {
         }
 
         /**
-         * Distance between two points. Used for determining if the player has pressed
-         * on a cell to play a move.
-         * @param p1    the first point (intended to be the location of the cell)
-         * @param p2    the second point (intended to be the location of the mouse click)
-         * @return      the distance between the two points
+         * Tính khoảng cách giữa hai điểm. Dùng để xác định người chơi có nhấp
+         * vào một ô để thực hiện nước đi hay không.
+         * @param p1    điểm thứ nhất (tọa độ tâm dự kiến của ô).
+         * @param p2    điểm thứ hai (tọa độ vị trí nhấp chuột).
+         * @return      khoảng cách giữa hai điểm.
          */
         private double distance (Point p1, Point p2) {
             double xDiff = p1.getX() - p2.getX();
