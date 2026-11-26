@@ -23,6 +23,41 @@ public class Window extends JFrame {
     private enum Mode {Player, AI}
     private Mode mode;
 
+    /** Các thuật toán dùng để lựa chọn nước đi cho máy tính. */
+    private enum AIAlgorithm {
+        RANDOM("Ngẫu nhiên"),
+        MINIMAX("Minimax (độ sâu 2)"),
+        ALPHA_BETA_PRUNING("Alpha-Beta"),
+        ALPHA_BETA_ADVANCED("Alpha-Beta nâng cao");
+
+        private final String displayName;
+
+        AIAlgorithm (String displayName) {
+            this.displayName = displayName;
+        }
+
+        @Override
+        public String toString () {
+            return displayName;
+        }
+    }
+
+    private JComboBox<AIAlgorithm> algorithmSelector;
+
+    // Lịch sử chỉ được lưu trong bộ nhớ, không ghi ra tệp.
+    private DefaultListModel<String> historyModel;
+    private JLabel historyCountLabel;
+    private JLabel playerVsPlayerSummary;
+    private JLabel playerVsAiSummary;
+
+    private int playerXWins;
+    private int playerOWins;
+    private int playerVsPlayerDraws;
+    private int humanWins;
+    private int aiWins;
+    private int playerVsAiDraws;
+    private boolean currentGameRecorded;
+
     /**
      * Lưu tọa độ tâm của từng ô tại đây.
      * Dùng để xác định người chơi đã nhấp vào ô nào.
@@ -90,10 +125,121 @@ public class Window extends JFrame {
     private Panel createPanel () {
         Panel panel = new Panel();
         Container cp = getContentPane();
-        cp.add(panel);
+
+        JPanel controlPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 6));
+        controlPanel.add(new JLabel("Thuật toán AI:"));
+        algorithmSelector = new JComboBox<>(AIAlgorithm.values());
+        // Giữ nguyên thuật toán đang được dự án sử dụng trước khi thêm menu.
+        algorithmSelector.setSelectedItem(AIAlgorithm.MINIMAX);
+        algorithmSelector.setEnabled(mode == Mode.AI);
+        controlPanel.add(algorithmSelector);
+        controlPanel.setVisible(mode == Mode.AI);
+
+        JPanel gameContentPanel = new JPanel(new BorderLayout(12, 0));
+        gameContentPanel.add(panel, BorderLayout.CENTER);
+        gameContentPanel.add(createHistoryPanel(), BorderLayout.EAST);
+
+        cp.add(controlPanel, BorderLayout.NORTH);
+        cp.add(gameContentPanel, BorderLayout.CENTER);
         panel.setPreferredSize(new Dimension(WIDTH, HEIGHT));
         panel.addMouseListener(new MyMouseAdapter());
         return panel;
+    }
+
+    /** Tạo bảng lịch sử ván đấu ở bên phải bàn cờ. */
+    private JPanel createHistoryPanel () {
+        JPanel historyPanel = new JPanel(new BorderLayout(8, 8));
+        historyPanel.setBorder(BorderFactory.createTitledBorder("Lịch sử trận đấu"));
+        historyPanel.setPreferredSize(new Dimension(290, HEIGHT));
+
+        historyCountLabel = new JLabel("Tổng số trận: 0");
+        playerVsPlayerSummary = new JLabel(
+                "<html><b>Người vs Người</b><br>X thắng: 0 | O thắng: 0 | Hòa: 0</html>");
+        playerVsAiSummary = new JLabel(
+                "<html><b>Người vs Máy</b><br>Bạn thắng: 0 | Máy thắng: 0 | Hòa: 0</html>");
+
+        JPanel summaryPanel = new JPanel(new GridLayout(0, 1, 4, 4));
+        summaryPanel.add(historyCountLabel);
+        summaryPanel.add(playerVsPlayerSummary);
+        summaryPanel.add(playerVsAiSummary);
+
+        historyModel = new DefaultListModel<>();
+        JList<String> historyList = new JList<>(historyModel);
+        historyList.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        historyList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        historyList.setFixedCellHeight(48);
+        JScrollPane historyScrollPane = new JScrollPane(historyList);
+        historyScrollPane.setBorder(BorderFactory.createTitledBorder("Các ván đã kết thúc"));
+
+        JLabel sessionNotice = new JLabel(
+                "Lịch sử chỉ lưu trong phiên hiện tại.");
+        sessionNotice.setFont(new Font("SansSerif", Font.ITALIC, 11));
+
+        historyPanel.add(summaryPanel, BorderLayout.NORTH);
+        historyPanel.add(historyScrollPane, BorderLayout.CENTER);
+        historyPanel.add(sessionNotice, BorderLayout.SOUTH);
+        return historyPanel;
+    }
+
+    /** Cập nhật số trận thắng, thua và hòa cho từng chế độ. */
+    private void updateHistorySummary () {
+        historyCountLabel.setText("Tổng số trận: " + historyModel.getSize());
+        playerVsPlayerSummary.setText(
+                "<html><b>Người vs Người</b><br>X thắng: " + playerXWins
+                + " | O thắng: " + playerOWins
+                + " | Hòa: " + playerVsPlayerDraws + "</html>");
+        playerVsAiSummary.setText(
+                "<html><b>Người vs Máy</b><br>Bạn thắng: " + humanWins
+                + " | Máy thắng: " + aiWins
+                + " | Hòa: " + playerVsAiDraws + "</html>");
+    }
+
+    /**
+     * Ghi nhận kết quả đúng một lần khi một ván đấu kết thúc.
+     * Lịch sử chỉ tồn tại trong bộ nhớ và tự mất khi đóng chương trình.
+     */
+    private void recordGameResult () {
+        if (!board.isGameOver() || currentGameRecorded) {
+            return;
+        }
+
+        currentGameRecorded = true;
+        Board.State winner = board.getWinner();
+        String gameMode;
+        String result;
+
+        if (mode == Mode.Player) {
+            gameMode = "Player vs. Player";
+            if (winner == Board.State.X) {
+                playerXWins++;
+                result = "Người chơi X chiến thắng";
+            } else if (winner == Board.State.O) {
+                playerOWins++;
+                result = "Người chơi O chiến thắng";
+            } else {
+                playerVsPlayerDraws++;
+                result = "Hai người hòa";
+            }
+        } else {
+            gameMode = "Player vs. AI";
+            if (winner == Board.State.X) {
+                humanWins++;
+                result = "Bạn chiến thắng (X)";
+            } else if (winner == Board.State.O) {
+                aiWins++;
+                result = "Máy chiến thắng (O)";
+            } else {
+                playerVsAiDraws++;
+                result = "Bạn và máy hòa";
+            }
+        }
+
+        String time = new java.text.SimpleDateFormat("HH:mm:ss")
+                .format(new java.util.Date());
+        int matchNumber = historyModel.getSize() + 1;
+        historyModel.add(0, "<html><b>#" + matchNumber + " - " + time
+                + "</b><br>" + gameMode + "<br>" + result + "</html>");
+        updateHistorySummary();
     }
 
     /**
@@ -272,6 +418,7 @@ public class Window extends JFrame {
 
             if (board.isGameOver()) {
                 board.reset();
+                currentGameRecorded = false;
                 panel.repaint();
             } else {
                 playMove(e);
@@ -289,9 +436,41 @@ public class Window extends JFrame {
             if (!board.isGameOver() && move != -1) {
                 boolean validMove = board.move(move);
                 if (mode == Mode.AI && validMove && !board.isGameOver()) {
-                    Algorithms.alphaBetaAdvanced(board);
+                    playAIMove();
+                }
+
+                // Ghi lịch sử ngay sau khi nước đi kết thúc ván (kể cả nước của AI).
+                if (board.isGameOver()) {
+                    recordGameResult();
                 }
                 panel.repaint();
+            }
+        }
+
+        /** Thực hiện nước đi bằng thuật toán AI đang được chọn trên giao diện. */
+        private void playAIMove () {
+            AIAlgorithm selected = (AIAlgorithm) algorithmSelector.getSelectedItem();
+
+            if (selected == null) {
+                selected = AIAlgorithm.MINIMAX;
+            }
+
+            switch (selected) {
+                case RANDOM:
+                    Algorithms.random(board);
+                    break;
+                case MINIMAX:
+                    Algorithms.miniMax(board, 2);
+                    break;
+                case ALPHA_BETA_PRUNING:
+                    Algorithms.alphaBetaPruning(board);
+                    break;
+                case ALPHA_BETA_ADVANCED:
+                    Algorithms.alphaBetaAdvanced(board);
+                    break;
+                default:
+                    Algorithms.miniMax(board, 2);
+                    break;
             }
         }
 

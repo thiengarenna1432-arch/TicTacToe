@@ -11,8 +11,6 @@ MiniMax:
         - 2 ply ->     64 possibilities checked
         - 1 ply ->      8 possibilities checked
         - It seems that 6 ply is the lowest it can go and still have a perfect game
-    - on a 4x4 board
-        - it goes up to a max depth of 15 (but too slow to make any moves)
 
 Alpha Beta Pruning on MiniMax
     - on a 3x3 board
@@ -26,13 +24,6 @@ Alpha Beta Pruning on MiniMax
         - 3 ply ->     76 possibilities checked
         - 2 ply ->     22 possibilities checked
         - 1 ply ->      8 possibilities checked
-    - on a 4x4 board
-            - it goes up to a max depth of 15
-            - takes about 20 seconds to make a the 1st move (65,959,807 possibilities checked)
-            - takes about 2 seconds for the 2nd move (2,472,634 possibilities checked)
-            - instantaneous response for the 3rd move (70,424 possibilities checked)
-            - 4th move (18,539 possibilities checked)
-            - 5th move (2,512 possibilities checked)
 
 Alpha Beta Pruning on MiniMax (Advanced - accounts for depth in the score)
     - on a 3x3 board
@@ -46,5 +37,3 @@ Alpha Beta Pruning on MiniMax (Advanced - accounts for depth in the score)
         - 3 ply ->     76 possibilities checked
         - 2 ply ->     22 possibilities checked
         - 1 ply ->      8 possibilities checked
-    - on a 4x4 board
-            - Not tested as it would take longer than the previous algorithm
