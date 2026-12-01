@@ -5,8 +5,18 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
+import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.util.Base64;
+
+import javazoom.jl.player.Player;
+import javazoom.jl.player.JavaSoundAudioDevice;
+import javazoom.jl.decoder.JavaLayerException;
 
 import ArtificialIntelligence.*;
 
@@ -19,6 +29,43 @@ public class Window extends JFrame {
     private Board board;
     private Panel panel;
     private BufferedImage imageBackground, imageX, imageO;
+
+    /** Hai bản nhạc nền được phát lần lượt và lặp lại từ đầu danh sách. */
+    private static final String[] BACKGROUND_MUSIC_TRACKS = {
+        "/Assets/sub_clair-game-music-628077.mp3",
+        "/Assets/u_wf7ekyr6qb-ambiente-minecraft-455107.mp3"
+    };
+
+    private volatile boolean musicRunning;
+    private volatile int musicVolumePercent = 20;
+    private volatile Player currentMusicPlayer;
+    private volatile VolumeAudioDevice currentMusicDevice;
+    private Thread musicThread;
+
+    /** Bộ phát MP3 có thể thay đổi âm lượng ngay khi nhạc đang chạy. */
+    private static class VolumeAudioDevice extends JavaSoundAudioDevice {
+        private volatile float volume = 0.20f;
+
+        void setVolume(int percent) {
+            volume = Math.max(0, Math.min(100, percent)) / 100.0f;
+        }
+
+        @Override
+        protected void writeImpl(short[] samples, int offset, int length)
+                throws JavaLayerException {
+            float currentVolume = volume;
+            if (currentVolume >= 0.999f) {
+                super.writeImpl(samples, offset, length);
+                return;
+            }
+
+            short[] adjustedSamples = new short[length];
+            for (int i = 0; i < length; i++) {
+                adjustedSamples[i] = (short) Math.round(samples[offset + i] * currentVolume);
+            }
+            super.writeImpl(adjustedSamples, 0, length);
+        }
+    }
 
     private enum Mode {Player, AI}
     private Mode mode;
@@ -87,7 +134,84 @@ public class Window extends JFrame {
         loadCells();
         panel = createPanel();
         loadImages();
+
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent event) {
+                stopBackgroundMusic();
+            }
+        });
+
         setWindowProperties();
+        startBackgroundMusic();
+    }
+
+    /**
+     * Phát hai bản nhạc nền nối tiếp nhau trên một luồng riêng để không làm treo giao diện.
+     * JLayer giải mã MP3; khi bài hiện tại kết thúc, bài tiếp theo sẽ tự động phát.
+     */
+    private void startBackgroundMusic() {
+        if (musicThread != null && musicThread.isAlive()) {
+            return;
+        }
+
+        musicRunning = true;
+        musicThread = new Thread(() -> {
+            int trackIndex = 0;
+
+            while (musicRunning) {
+                String trackPath = BACKGROUND_MUSIC_TRACKS[trackIndex];
+
+                try (InputStream stream = Window.class.getResourceAsStream(trackPath)) {
+                    if (stream == null) {
+                        throw new IOException("Không tìm thấy tệp nhạc: " + trackPath);
+                    }
+
+                    VolumeAudioDevice audioDevice = new VolumeAudioDevice();
+                    audioDevice.setVolume(musicVolumePercent);
+                    currentMusicDevice = audioDevice;
+
+                    Player player = new Player(new BufferedInputStream(stream), audioDevice);
+                    currentMusicPlayer = player;
+
+                    if (musicRunning) {
+                        player.play();
+                    } else {
+                        player.close();
+                    }
+                } catch (Exception ex) {
+                    if (musicRunning) {
+                        System.err.println("Không thể phát nhạc nền (" + trackPath + "): "
+                                + ex.getMessage());
+                    }
+                    break;
+                } finally {
+                    currentMusicPlayer = null;
+                    currentMusicDevice = null;
+                }
+
+                if (musicRunning) {
+                    trackIndex = (trackIndex + 1) % BACKGROUND_MUSIC_TRACKS.length;
+                }
+            }
+        }, "TicTacToe-Background-Music");
+
+        musicThread.setDaemon(true);
+        musicThread.start();
+    }
+
+    /** Dừng nhạc nền khi cửa sổ trò chơi đóng lại. */
+    private void stopBackgroundMusic() {
+        musicRunning = false;
+
+        Player player = currentMusicPlayer;
+        if (player != null) {
+            player.close();
+        }
+
+        if (musicThread != null) {
+            musicThread.interrupt();
+        }
     }
 
     /**
@@ -113,7 +237,8 @@ public class Window extends JFrame {
     private void setWindowProperties () {
         setResizable(false);
         pack();
-        setTitle("Lazo's Tic Tac Toe");
+        setTitle("Thiên_Nhiều_DH23TIN08 Tic Tac Toe");
+        setIconImage(getApplicationIcon());
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setVisible(true);
     }
@@ -126,6 +251,7 @@ public class Window extends JFrame {
         Panel panel = new Panel();
         Container cp = getContentPane();
 
+        JPanel northPanel = new JPanel(new BorderLayout());
         JPanel controlPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 6));
         controlPanel.add(new JLabel("Thuật toán AI:"));
         algorithmSelector = new JComboBox<>(AIAlgorithm.values());
@@ -135,11 +261,37 @@ public class Window extends JFrame {
         controlPanel.add(algorithmSelector);
         controlPanel.setVisible(mode == Mode.AI);
 
+        // Thanh điều chỉnh âm lượng luôn hiển thị ở cả hai chế độ chơi.
+        JPanel musicVolumePanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 6));
+        musicVolumePanel.add(new JLabel("Âm lượng nhạc:"));
+
+        JSlider musicVolumeSlider = new JSlider(0, 100, musicVolumePercent);
+        musicVolumeSlider.setPreferredSize(new Dimension(130, 24));
+        musicVolumeSlider.setToolTipText("0 = tắt tiếng, 100 = âm lượng tối đa");
+
+        JLabel musicVolumeLabel = new JLabel(musicVolumePercent + "%");
+        musicVolumeLabel.setPreferredSize(new Dimension(38, 24));
+
+        musicVolumeSlider.addChangeListener(event -> {
+            musicVolumePercent = musicVolumeSlider.getValue();
+            musicVolumeLabel.setText(musicVolumePercent + "%");
+
+            VolumeAudioDevice audioDevice = currentMusicDevice;
+            if (audioDevice != null) {
+                audioDevice.setVolume(musicVolumePercent);
+            }
+        });
+
+        musicVolumePanel.add(musicVolumeSlider);
+        musicVolumePanel.add(musicVolumeLabel);
+        northPanel.add(controlPanel, BorderLayout.WEST);
+        northPanel.add(musicVolumePanel, BorderLayout.EAST);
+
         JPanel gameContentPanel = new JPanel(new BorderLayout(12, 0));
         gameContentPanel.add(panel, BorderLayout.CENTER);
         gameContentPanel.add(createHistoryPanel(), BorderLayout.EAST);
 
-        cp.add(controlPanel, BorderLayout.NORTH);
+        cp.add(northPanel, BorderLayout.NORTH);
         cp.add(gameContentPanel, BorderLayout.CENTER);
         panel.setPreferredSize(new Dimension(WIDTH, HEIGHT));
         panel.addMouseListener(new MyMouseAdapter());
@@ -249,6 +401,26 @@ public class Window extends JFrame {
         imageBackground = getImage("background");
         imageX = removePaperBackground(getImage("x"));
         imageO = removePaperBackground(getImage("o"));
+    }
+
+    /** Tải biểu tượng ứng dụng PNG được lưu dạng Base64 trong Assets. */
+    private static Image getApplicationIcon() {
+        String resource = "/Assets/icon.png.b64";
+        try (InputStream stream = Window.class.getResourceAsStream(resource)) {
+            if (stream == null) {
+                throw new IOException("Không tìm thấy biểu tượng: " + resource);
+            }
+            String encoded = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.US_ASCII);
+            byte[] imageBytes = Base64.getDecoder().decode(encoded);
+            BufferedImage icon = ImageIO.read(new ByteArrayInputStream(imageBytes));
+            if (icon == null) {
+                throw new IOException("Tệp biểu tượng không phải PNG hợp lệ.");
+            }
+            return icon;
+        } catch (IOException | IllegalArgumentException ex) {
+            System.err.println("Không thể tải biểu tượng ứng dụng: " + ex.getMessage());
+            return null;
+        }
     }
 
     /**
@@ -435,6 +607,10 @@ public class Window extends JFrame {
 
             if (!board.isGameOver() && move != -1) {
                 boolean validMove = board.move(move);
+                if (validMove) {
+                    SoundEffects.play("Pen Clicks.M.wav", 1000);
+                }
+
                 if (mode == Mode.AI && validMove && !board.isGameOver()) {
                     playAIMove();
                 }
@@ -472,6 +648,7 @@ public class Window extends JFrame {
                     Algorithms.miniMax(board, 2);
                     break;
             }
+
         }
 
         /**

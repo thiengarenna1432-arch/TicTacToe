@@ -10,21 +10,23 @@ public class Board {
     static final int BOARD_WIDTH = 3;
 
     public enum State {Blank, X, O}
-    private State[][] board;
-    private State playersTurn;
-    private State winner;
-    private HashSet<Integer> movesAvailable;
-
-    private int moveCount;
-    private boolean gameOver;
+    private State[][] board; // Mảng 2 chiều dùng để lưu trạng thái từng ô
+    private State playersTurn;// lưu trạng thái hiện tại sau khi đáng xong lượt sẽ chuyển
+    private State winner; // lưu người chiến thắng
+    private HashSet<Integer> movesAvailable; // lập danh sách để lưu các ô còn trống kiểu integer
+    	// VD: {0, 1, 2, 3, 4, 5, 6, 7, 8}
+    	//nếu X hoặc O đánh vào ô số 4
+    	// {0, 1, 2, 3, 5, 6, 7, 8}
+    private int moveCount;// đếm tổng nước đi đã thực hiện VD:X đánh lần 1 → moveCount = 1. O đánh lần 2 → moveCount = 2.
+    private boolean gameOver;//xác định trò chơi đã kết thúc hay chưa false chưa kết thúc, true trò chơi đã kết thúc
 
     /**
-     * Khởi tạo bàn cờ Tic Tac Toe.
+     *Hàm Khởi tạo bàn cờ Tic Tac Toe.
      */
     Board() {
-        board = new State[BOARD_WIDTH][BOARD_WIDTH];
-        movesAvailable = new HashSet<>();
-        reset();
+        board = new State[BOARD_WIDTH][BOARD_WIDTH];// tạo mảng bàn cờ 3x3
+        movesAvailable = new HashSet<>();// tạo HashSet để lưu ô còn trống
+        reset();//khởi tạo trạng thái ban đầu
     }
 
     /**
@@ -32,16 +34,16 @@ public class Board {
      * (ở đầu ván chơi, tất cả các nước đi đều hợp lệ).
      */
     private void initialize () {
-        for (int row = 0; row < BOARD_WIDTH; row++) {
+        for (int row = 0; row < BOARD_WIDTH; row++) {// đi qua các dòng và các cột
             for (int col = 0; col < BOARD_WIDTH; col++) {
-                board[row][col] = State.Blank;
+                board[row][col] = State.Blank;// đặt tất cả các cột dòng thành Blank
             }
         }
 
-        movesAvailable.clear();
+        movesAvailable.clear(); //đặt lại danh sách nước đã đi, lúc này danh sách {}
 
         for (int i = 0; i < BOARD_WIDTH*BOARD_WIDTH; i++) {
-            movesAvailable.add(i);
+            movesAvailable.add(i); //thêm vào danh sách các nước đi hợp lệ {0, 1, 2, 3, 5, 6, 7, 8}
         }
     }
 
@@ -61,7 +63,7 @@ public class Board {
      * @param index     vị trí trên bàn cờ (ví dụ: chỉ số 4 tương ứng vị trí (0, 1)).
      * @return          true nếu ô đó chưa được đánh trước đó.
      */
-    public boolean move (int index) {
+    public boolean move (int index) {// cho phép đánh cờ bằng cách đánh số Console.java
         return move(index% BOARD_WIDTH, index/ BOARD_WIDTH);
     }
 
@@ -71,14 +73,14 @@ public class Board {
      * @param y         tọa độ y của vị trí.
      * @return          true nếu ô đó chưa được đánh trước đó.
      */
-    private boolean move (int x, int y) {
+    private boolean move (int x, int y) {// đưa vào vị trí người chơi chọn
 
-        if (gameOver) {
+        if (gameOver) {// kiểm tra xem trò chơi đã kết thúc chưa
             throw new IllegalStateException("TicTacToe is over. No moves can be played.");
-        }
+        }//throw new IllegalStateException phát sinh ngoại lệ khi thao tác không hợp lệ
 
         if (board[y][x] == State.Blank) {
-            board[y][x] = playersTurn;
+            board[y][x] = playersTurn;// nếu ô được chọn là rỗng gán trạng thái cho ô đó
         } else {
             return false;
         }
