@@ -44,7 +44,7 @@ public class Window extends JFrame {
 
     /** Bộ phát MP3 có thể thay đổi âm lượng ngay khi nhạc đang chạy. */
     private static class VolumeAudioDevice extends JavaSoundAudioDevice {
-        private volatile float volume = 0.20f;
+        private volatile float volume = 0.5f;
 
         void setVolume(int percent) {
             volume = Math.max(0, Math.min(100, percent)) / 100.0f;
@@ -608,7 +608,7 @@ public class Window extends JFrame {
             if (!board.isGameOver() && move != -1) {
                 boolean validMove = board.move(move);
                 if (validMove) {
-                    SoundEffects.play("Pen Clicks.M.wav", 1000);
+                    SoundEffects.play("Pen Clicks.M.wav", 300);
                 }
 
                 if (mode == Mode.AI && validMove && !board.isGameOver()) {
@@ -683,16 +683,13 @@ public class Window extends JFrame {
         }
     }
 
+    /** Mở chế độ chơi mặc định (Người chơi với Máy) từ màn hình menu. */
+    static void openAIGame() {
+        new Window(Mode.AI);
+    }
+
     public static void main(String[] args) {
-
-        if (args.length == 1) {
-            System.out.println("Game Mode: Player vs. Player");
-            SwingUtilities.invokeLater(() -> new Window(Mode.Player));
-        } else {
-            System.out.println("Game Mode: Player vs. AI");
-            SwingUtilities.invokeLater(() -> new Window(Mode.AI));
-        }
-
+        SwingUtilities.invokeLater(() -> new MainMenu());
     }
 
 }
