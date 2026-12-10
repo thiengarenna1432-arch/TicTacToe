@@ -683,7 +683,12 @@ public class Window extends JFrame {
         }
     }
 
-    /** Mở chế độ chơi mặc định (Người chơi với Máy) từ màn hình menu. */
+    /** Mở chế độ hai người chơi với nhau từ màn hình menu. */
+    static void openPlayerGame() {
+        new Window(Mode.Player);
+    }
+
+    /** Mở chế độ người chơi đấu với máy từ màn hình menu. */
     static void openAIGame() {
         new Window(Mode.AI);
     }
