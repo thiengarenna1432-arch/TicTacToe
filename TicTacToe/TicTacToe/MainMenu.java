@@ -62,28 +62,19 @@ public class MainMenu extends JFrame {
         constraints.insets = new Insets(0, 0, 30, 0);
         panel.add(marks, constraints);
 
-        JButton playerButton = createButton("CHƠI VỚI NGƯỜI", ACCENT, Color.WHITE);
-        playerButton.addActionListener(event -> {
+        JButton playButton = createButton("PLAY", ACCENT, Color.WHITE);
+        playButton.addActionListener(event -> {
             dispose();
-            Window.openPlayerGame();
+            new ModeSelection();
         });
         constraints.gridy = 3;
         constraints.insets = new Insets(8, 0, 6, 0);
-        panel.add(playerButton, constraints);
-
-        JButton aiButton = createButton("CHƠI VỚI MÁY", new Color(65, 125, 190), Color.WHITE);
-        aiButton.addActionListener(event -> {
-            dispose();
-            Window.openAIGame();
-        });
-        constraints.gridy = 4;
-        constraints.insets = new Insets(6, 0, 12, 0);
-        panel.add(aiButton, constraints);
+        panel.add(playButton, constraints);
 
         JButton exitButton = createButton("THOÁT", new Color(55, 63, 80), Color.WHITE);
         exitButton.addActionListener(event -> dispose());
-        constraints.gridy = 5;
-        constraints.insets = new Insets(8, 0, 0, 0);
+        constraints.gridy = 4;
+        constraints.insets = new Insets(6, 0, 0, 0);
         panel.add(exitButton, constraints);
 
         panel.setPreferredSize(new Dimension(420, 460));

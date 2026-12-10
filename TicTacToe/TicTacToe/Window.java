@@ -69,6 +69,8 @@ public class Window extends JFrame {
 
     private enum Mode {Player, AI}
     private Mode mode;
+    private String playerXName = "Player 1";
+    private String playerOName = "Player 2";
 
     /** Các thuật toán dùng để lựa chọn nước đi cho máy tính. */
     private enum AIAlgorithm {
@@ -129,7 +131,16 @@ public class Window extends JFrame {
      * @param mode      chế độ chơi (Người chơi với Người chơi hoặc Người chơi với Máy).
      */
     private Window (Mode mode) {
-        this.mode = mode;
+        this(new GameConfig(mode == Mode.AI, null, null));
+    }
+
+    /**
+     * Khởi tạo cửa sổ trò chơi từ cấu hình do màn hình thiết lập cung cấp.
+     */
+    private Window (GameConfig config) {
+        this.mode = config.isAiMode() ? Mode.AI : Mode.Player;
+        this.playerXName = config.getPlayerXName();
+        this.playerOName = config.getPlayerOName();
         board = new Board();
         loadCells();
         panel = createPanel();
@@ -237,7 +248,7 @@ public class Window extends JFrame {
     private void setWindowProperties () {
         setResizable(false);
         pack();
-        setTitle("Thiên_Nhiều_DH23TIN08 Tic Tac Toe");
+        setTitle(playerXName + " (X) vs " + playerOName + " (O) - Tic Tac Toe");
         setIconImage(getApplicationIcon());
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setVisible(true);
@@ -364,10 +375,10 @@ public class Window extends JFrame {
             gameMode = "Player vs. Player";
             if (winner == Board.State.X) {
                 playerXWins++;
-                result = "Người chơi X chiến thắng";
+                result = playerXName + " chiến thắng (X)";
             } else if (winner == Board.State.O) {
                 playerOWins++;
-                result = "Người chơi O chiến thắng";
+                result = playerOName + " chiến thắng (O)";
             } else {
                 playerVsPlayerDraws++;
                 result = "Hai người hòa";
@@ -376,10 +387,10 @@ public class Window extends JFrame {
             gameMode = "Player vs. AI";
             if (winner == Board.State.X) {
                 humanWins++;
-                result = "Bạn chiến thắng (X)";
+                result = playerXName + " chiến thắng (X)";
             } else if (winner == Board.State.O) {
                 aiWins++;
-                result = "Máy chiến thắng (O)";
+                result = playerOName + " chiến thắng (O)";
             } else {
                 playerVsAiDraws++;
                 result = "Bạn và máy hòa";
@@ -392,6 +403,55 @@ public class Window extends JFrame {
         historyModel.add(0, "<html><b>#" + matchNumber + " - " + time
                 + "</b><br>" + gameMode + "<br>" + result + "</html>");
         updateHistorySummary();
+    }
+
+    /** Hiển thị kết quả bằng hộp thoại sau khi đã ghi nhận trận đấu. */
+    private void showResultForm() {
+        Board.State winner = board.getWinner();
+        String resultTitle;
+        String resultMessage;
+
+        if (winner == Board.State.Blank) {
+            resultTitle = "HÒA!";
+            resultMessage = playerXName + " và " + playerOName + " đã hòa.";
+        } else {
+            String winnerName = winner == Board.State.X ? playerXName : playerOName;
+            resultTitle = winnerName + " THẮNG!";
+            resultMessage = "Người chiến thắng: " + winnerName + " (" + winner + ")";
+        }
+
+        Object[] options = {"CHƠI LẠI", "VỀ MENU CHÍNH"};
+        int choice = JOptionPane.showOptionDialog(
+                this,
+                resultTitle + "\n" + resultMessage,
+                "Kết quả trận đấu",
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.INFORMATION_MESSAGE,
+                null,
+                options,
+                options[0]);
+
+        if (choice == 0) {
+            restartGame();
+        } else {
+            // Chọn Về menu hoặc đóng hộp thoại đều kết thúc phiên chơi hiện tại.
+            returnToMainMenu();
+        }
+    }
+
+    /** Bắt đầu ván mới trên cùng Window để giữ nguyên lịch sử và thống kê. */
+    private void restartGame() {
+        board.reset();
+        currentGameRecorded = false;
+        setVisible(true);
+        panel.repaint();
+    }
+
+    /** Đóng phiên chơi hiện tại và quay về menu chính. */
+    private void returnToMainMenu() {
+        stopBackgroundMusic();
+        dispose();
+        new MainMenu();
     }
 
     /**
@@ -571,7 +631,8 @@ public class Window extends JFrame {
                 if (board.getWinner() == Board.State.Blank) {
                     s = "Draw";
                 } else {
-                    s = board.getWinner() + " Wins!";
+                    s = (board.getWinner() == Board.State.X ? playerXName : playerOName)
+                            + " Wins!";
                 }
 
                 g.drawString(s, 300 - getFontMetrics(g.getFont()).stringWidth(s)/2, 315);
@@ -588,11 +649,7 @@ public class Window extends JFrame {
         public void mousePressed(MouseEvent e) {
             super.mouseClicked(e);
 
-            if (board.isGameOver()) {
-                board.reset();
-                currentGameRecorded = false;
-                panel.repaint();
-            } else {
+            if (!board.isGameOver()) {
                 playMove(e);
             }
 
@@ -615,9 +672,10 @@ public class Window extends JFrame {
                     playAIMove();
                 }
 
-                // Ghi lịch sử ngay sau khi nước đi kết thúc ván (kể cả nước của AI).
+                // Ghi lịch sử đúng một lần rồi chuyển sang màn hình kết quả.
                 if (board.isGameOver()) {
                     recordGameResult();
+                    showResultForm();
                 }
                 panel.repaint();
             }
@@ -683,12 +741,22 @@ public class Window extends JFrame {
         }
     }
 
-    /** Mở chế độ hai người chơi với nhau từ màn hình menu. */
+    /** Mở chế độ hai người chơi với cấu hình tên đã thiết lập. */
+    static void openPlayerGame(GameConfig config) {
+        new Window(config);
+    }
+
+    /** Mở chế độ người chơi đấu với máy với cấu hình tên đã thiết lập. */
+    static void openAIGame(GameConfig config) {
+        new Window(config);
+    }
+
+    /** Giữ lại điểm vào cũ để tương thích với cách mở cửa sổ mặc định. */
     static void openPlayerGame() {
         new Window(Mode.Player);
     }
 
-    /** Mở chế độ người chơi đấu với máy từ màn hình menu. */
+    /** Giữ lại điểm vào cũ để tương thích với cách mở cửa sổ mặc định. */
     static void openAIGame() {
         new Window(Mode.AI);
     }
